@@ -1,29 +1,34 @@
 import {Box} from "lucide-react";
+import {useState} from "react";
 import {useOutletContext} from "react-router";
 import Button from "./ui/Button";
 
 const Navbar = () => {
-    const {authState, signIn, signOut} = useOutletContext<{
-        authState: AuthState;
-        signIn: () => Promise<boolean>;
-        signOut: () => Promise<boolean>;
-    }>();
+    const {authState, signIn, signOut} = useOutletContext<AuthContext>();
     const {isSignedIn, userName} = authState;
+    const [isPending, setIsPending] = useState(false);
+    const [authError, setAuthError] = useState<string | null>(null);
 
     const handleAuthClick = async () => {
-        if(isSignedIn){
-            try{
-                await signOut();
-            }catch(e){
-                console.error(`Puter sign out failed: ${e}`);
-            }
-            return;
-        }
+        if (isPending) return;
+
+        const wasSignedIn = isSignedIn;
+        const action = wasSignedIn ? signOut : signIn;
+        const failureMessage = wasSignedIn
+            ? 'Unable to log out. Please try again.'
+            : 'Unable to log in. Please try again.';
+
+        setIsPending(true);
+        setAuthError(null);
 
         try{
-            await signIn();
+            const succeeded = await action();
+            if (!succeeded) setAuthError(failureMessage);
         }catch (e){
-            console.error(`Puter sign in failed: ${e}`);
+            setAuthError(failureMessage);
+            console.error(`Puter ${wasSignedIn ? 'sign out' : 'sign in'} failed: ${e}`);
+        }finally{
+            setIsPending(false);
         }
     };
 
@@ -48,19 +53,24 @@ const Navbar = () => {
 
 
                 <div className="actions">
+                    {authError && (
+                        <span className="auth-error" role="alert" aria-live="polite">
+                            {authError}
+                        </span>
+                    )}
                     {isSignedIn ? (
                         <>
                         <span className="greeting">
                             {userName ? `Hi, ${userName}` : 'Signed in'}
                         </span>
-                            <Button size="sm" onClick={handleAuthClick} className="btn">
-                                Log out
+                            <Button size="sm" onClick={handleAuthClick} className="btn" disabled={isPending}>
+                                {isPending ? 'Logging out...' : 'Log out'}
                             </Button>
                         </>
                         ) : (
                             <>
-                    <Button onClick={handleAuthClick} size="sm" variant="ghost">
-                        Log In
+                    <Button onClick={handleAuthClick} size="sm" variant="ghost" disabled={isPending}>
+                        {isPending ? 'Logging in...' : 'Log In'}
                     </Button>
                     <a href="#upload" className="cta">Get Started</a>
                             </>

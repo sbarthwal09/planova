@@ -1,11 +1,11 @@
 import type { Route } from "./+types/home";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router";
 import { ArrowRight, ArrowUpRight, Clock, Layers } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import Button from "../../components/ui/Button";
 import Upload from "../../components/upload";
-import { createProject, listProjects } from "../../lib/puter.action";
+import { createProject, getProjects } from "../../lib/puter.action";
 
 export function meta({}: Route.MetaArgs) {
     return [
@@ -23,16 +23,79 @@ export const getVisualizerState = (project: DesignItem): VisualizerLocationState
     name: project.name,
 });
 
+const COMMUNITY_EXAMPLE: DesignItem = {
+    id: "community-example",
+    name: "Sunlit Open Plan",
+    sourceImage: "/rendered.png",
+    renderedImage: "/rendered.png",
+    timestamp: Date.parse("2026-11-20T00:00:00Z"),
+    ownerId: null,
+    isPublic: true,
+};
+
+type ProjectCardProps = {
+    project: DesignItem;
+    badge: "Private" | "Community";
+    to: string;
+    state?: VisualizerLocationState;
+    author?: string;
+    external?: boolean;
+};
+
+const ProjectCard = ({project, badge, to, state, author, external = false}: ProjectCardProps) => {
+    const image = project.renderedImage || project.sourceImage;
+
+    const content = (
+        <>
+            <div className="preview">
+                <img src={image} alt={project.name ?? "Project"} />
+                <div className="badge">
+                    <span>{badge}</span>
+                </div>
+            </div>
+            <div className="card-body">
+                <div>
+                    <h3>{project.name ?? "Untitled project"}</h3>
+                    <div className="meta">
+                        <Clock size={12} />
+                        <span>{new Date(project.timestamp).toLocaleDateString()}</span>
+                        {author && <span>By {author}</span>}
+                    </div>
+                </div>
+                <div className="arrow">
+                    <ArrowUpRight size={18} />
+                </div>
+            </div>
+        </>
+    );
+
+    if (external) {
+        return (
+            <a href={to} target="_blank" rel="noreferrer" className="project-card group">
+                {content}
+            </a>
+        );
+    }
+
+    return (
+        <Link to={to} state={state} className="project-card group">
+            {content}
+        </Link>
+    );
+};
+
 export default function Home() {
     const navigate = useNavigate();
     const [projects, setProjects] = useState<DesignItem[]>([]);
-    const {authState} = useOutletContext<{authState: AuthState}>();
+    const isCreatingProjectRef = useRef(false);
+    const {authState} = useOutletContext<AuthContext>();
+    const isSignedIn = authState.isSignedIn;
 
     useEffect(() => {
         let active = true;
         setProjects([]);
         if (authState.isSignedIn) {
-            listProjects().then((saved) => {
+            getProjects().then((saved) => {
                 if (active) setProjects((current) => [
                     ...current,
                     ...saved.filter((item) => !current.some((project) => project.id === item.id)),
@@ -43,30 +106,38 @@ export default function Home() {
     }, [authState.isSignedIn, authState.userId]);
 
     const handleUploadComplete = async (base64: string): Promise<boolean> => {
-        const newId = Date.now().toString();
-        const name = `Residence ${newId}`;
 
-        const newItem: DesignItem = {
-            id: newId,
-            name,
-            sourceImage: base64,
-            renderedImage: null,
-            timestamp: Date.now(),
-        };
+        try{
+            if(isCreatingProjectRef.current) return false;
+            isCreatingProjectRef.current = true;
+            const newId = Date.now().toString();
+            const name = `Residence ${newId}`;
 
-        const saved = await createProject({ item: newItem, visibility: "private" });
-        if (!saved) {
-            console.log("Failed to create project");
-            return false;
+            const newItem: DesignItem = {
+                id: newId,
+                name,
+                sourceImage: base64,
+                renderedImage: null,
+                timestamp: Date.now(),
+            };
+
+            const saved = await createProject({ item: newItem, visibility: "private" });
+            if (!saved) {
+                console.log("Failed to create project");
+                return false;
+            }
+
+            setProjects((prev) => [saved, ...prev]);
+
+            navigate(`/visualizer/${newId}`, {
+                state: getVisualizerState(saved),
+            });
+
+            return true;
+        } finally {
+            isCreatingProjectRef.current = false;
         }
 
-        setProjects((prev) => [saved, ...prev]);
-
-        navigate(`/visualizer/${newId}`, {
-            state: getVisualizerState(saved),
-        });
-
-        return true;
     };
 
     return (
@@ -110,57 +181,23 @@ export default function Home() {
                     </div>
                     <div className="projects-grid">
 
-                        {projects.map((project) => (
-                            <Link
-                                key={project.id}
+                        {isSignedIn && projects.map((project) => (
+                            <ProjectCard
+                                key={`private-${project.id}`}
+                                project={project}
+                                badge="Private"
                                 to={`/visualizer/${project.id}`}
                                 state={getVisualizerState(project)}
-                                className="project-card group"
-                            >
-
-                                <div className="preview">
-                                    <img src={project.sourceImage} alt={project.name ?? "Project"} />
-                                    <div className="badge">
-                                        <span>Private</span>
-                                    </div>
-                                </div>
-                                <div className="card-body">
-                                    <div>
-                                        <h3>{project.name ?? "Untitled project"}</h3>
-                                        <div className="meta">
-                                            <Clock size={12} />
-                                            <span>{new Date(project.timestamp).toLocaleDateString()}</span>
-                                        </div>
-                                    </div>
-                                    <div className="arrow">
-                                        <ArrowUpRight size={18} />
-                                    </div>
-                                </div>
-                            </Link>
+                            />
                         ))}
-                        {projects.map(({id, name, renderedImage, sourceImage, timestamp}) =>(
-                            <div key={id} className="project-card group">
-                            <div className="preview">
-                            <img src={renderedImage || sourceImage} alt="Project" />
-                            <div className="badge">
-                            <span>Community</span>
-                            </div>
-                            </div>
-                            <div className="card-body">
-                            <div>
-                            <h3>{name}</h3>
-                            <div className="meta">
-                            <Clock size={12} />
-                    <span>{new Date(timestamp).toLocaleDateString()}</span>
-                    <span>By baby</span>
-                </div>
-        </div>
-    <div className="arrow">
-        <ArrowUpRight size={18} />
-    </div>
-</div>
-</div>
-                            ))}
+                        <ProjectCard
+                            key={COMMUNITY_EXAMPLE.id}
+                            project={COMMUNITY_EXAMPLE}
+                            badge="Community"
+                            to={COMMUNITY_EXAMPLE.renderedImage || COMMUNITY_EXAMPLE.sourceImage}
+                            author="Planova Studio"
+                            external
+                        />
 
                     </div>
                 </div>

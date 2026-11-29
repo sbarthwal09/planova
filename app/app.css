@@ -144,6 +144,10 @@
           @apply rounded-md;
         }
 
+        .auth-error {
+          @apply text-xs font-medium text-red-600;
+        }
+
         .login {
           @apply text-xs font-bold uppercase tracking-wide text-zinc-900 hover:text-primary transition-colors;
         }
@@ -193,6 +197,10 @@
 
   .upload {
     @apply w-full;
+
+    .error {
+      @apply mb-3 text-sm font-medium text-red-600;
+    }
 
     .dropzone {
       @apply relative h-48 rounded-xl border-2 border-dashed transition-all duration-300 flex flex-col items-center justify-center cursor-pointer bg-zinc-50 border-zinc-200 hover:border-zinc-300 hover:bg-zinc-100;

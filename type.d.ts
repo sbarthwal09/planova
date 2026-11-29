@@ -86,9 +86,7 @@ interface CardProps {
 }
 
 type AuthContext = {
-    isSignedIn: boolean;
-    userName: string | null;
-    userId: string | null;
+    authState: AuthState;
     refreshAuth: () => Promise<boolean>;
     signIn: () => Promise<boolean>;
     signOut: () => Promise<boolean>;

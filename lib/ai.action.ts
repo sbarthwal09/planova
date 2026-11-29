@@ -26,8 +26,9 @@ export const generate3DView = async ({ sourceImage }: Generate3DViewParams) => {
     if(!mimeType || !base64Data) throw new Error('Invalid source image payload');
 
     const response = await puter.ai.txt2img(PLANOVA_RENDER_PROMPT, {
-        provider: "gemini",
-        model: "Gemini-3.1-flash-image",
+        provider: "openai",
+        model: "gpt-image-2.6-flare",
+        quality: "low",
         input_image: base64Data,
         input_image_mime_type: mimeType,
         ratio: { w: 1024, h: 1024 },
