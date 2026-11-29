@@ -9,9 +9,10 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
-import {useEffect, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import {
   getCurrentUser,
+  onAuthStateChanged,
   signIn as puterSignIn,
   signOut as puterSignOut
 } from "../lib/puter.action";
@@ -54,9 +55,15 @@ const DEFAULT_AUTH_STATE: AuthState = {
   userId: null,
 }
 
+const AUTH_REFRESH_ATTEMPTS = 5;
+const AUTH_REFRESH_DELAY_MS = 200;
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 export default function App() {
   const [authState, setAuthState] = useState<AuthState>(DEFAULT_AUTH_STATE);
-  const refreshAuth = async  () => {
+
+  const refreshAuth = useCallback(async () => {
     try{
       const user = await getCurrentUser();
 
@@ -71,28 +78,50 @@ export default function App() {
       setAuthState(DEFAULT_AUTH_STATE);
       return false;
     }
-  }
-
-  useEffect(() => {
-    refreshAuth()
   }, []);
 
-  const signIn = async () => {
-    await puterSignIn();
-    return await refreshAuth();
-  }
+  const refreshAuthUntil = useCallback(async (expectedSignedIn: boolean) => {
+    let signedIn = false;
 
-  const signOut = async () => {
+    for (let attempt = 0; attempt < AUTH_REFRESH_ATTEMPTS; attempt++) {
+      signedIn = await refreshAuth();
+
+      if (signedIn === expectedSignedIn) {
+        return signedIn;
+      }
+
+      if (attempt < AUTH_REFRESH_ATTEMPTS - 1) {
+        await delay(AUTH_REFRESH_DELAY_MS);
+      }
+    }
+
+    return signedIn;
+  }, [refreshAuth]);
+
+  useEffect(() => {
+    void refreshAuth();
+
+    return onAuthStateChanged(() => {
+      void refreshAuth();
+    });
+  }, [refreshAuth]);
+
+  const signIn = useCallback(async () => {
+    await puterSignIn();
+    return await refreshAuthUntil(true);
+  }, [refreshAuthUntil]);
+
+  const signOut = useCallback(async () => {
     await puterSignOut();
-    return await refreshAuth();
-  }
+    return await refreshAuthUntil(false);
+  }, [refreshAuthUntil]);
 
   return (
       <main className="min-h-screen bg-background text-foreground relative z-10">
       <Outlet
       context={{
         authState, refreshAuth, signIn, signOut
-      }}
+      } satisfies AuthContext}
       />
       </main>
         )

@@ -14,7 +14,7 @@ const Upload = ({onComplete}: {onComplete?: (data: string) => Promise<boolean | 
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptRef = useRef(0);
 
-  const {authState} = useOutletContext<{ authState: AuthState }>();
+  const {authState} = useOutletContext<AuthContext>();
   const {isSignedIn} = authState;
 
   useEffect(() => {
@@ -38,8 +38,20 @@ const Upload = ({onComplete}: {onComplete?: (data: string) => Promise<boolean | 
 
   const processFile = (selectedFile: File) => {
     if (!isSignedIn) return;
-    if (!selectedFile.type.startsWith('image/')) return;
-    if (selectedFile.size > 10 * 1024 * 1024) return;
+    if (readerRef.current?.readyState === FileReader.LOADING || intervalRef.current !== null) return;
+
+    setError(null);
+
+    if (!selectedFile.type.startsWith('image/')) {
+      setError('Please select an image file.');
+      return;
+    }
+
+    if (selectedFile.size > 10 * 1024 * 1024) {
+      setError('Image must be 10 MB or smaller.');
+      return;
+    }
+
     const attempt = ++attemptRef.current;
     readerRef.current?.abort();
     if (intervalRef.current !== null) clearInterval(intervalRef.current);
@@ -82,7 +94,11 @@ const Upload = ({onComplete}: {onComplete?: (data: string) => Promise<boolean | 
         }
       }, PROGRESS_INTERVAL_MS);
     };
-    reader.onerror = () => setFile(null);
+    reader.onerror = () => {
+      setFile(null);
+      setProgress(0);
+      setError('Could not read that image. Please try again.');
+    };
     reader.readAsDataURL(selectedFile);
   };
 
@@ -109,7 +125,7 @@ const Upload = ({onComplete}: {onComplete?: (data: string) => Promise<boolean | 
 
     return (
         <div className="upload">
-            {error && <p role="alert">{error}</p>}
+            {error && <p className="error" role="alert">{error}</p>}
             {!file ? (
                 <div className={`dropzone ${isDragging ? 'is-dragging' : ''}`} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
                     <input type="file" className="drop-input" accept="image/*" disabled={!isSignedIn} onChange={handleChange} />
