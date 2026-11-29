@@ -1,6 +1,6 @@
 import type { Route } from "./+types/visualizer.$id";
 import {Link, useLocation, useNavigate, useOutletContext} from "react-router";
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {generate3DView} from "../../lib/ai.action";
 import {Box, Download, RefreshCcw, Share2, X} from "lucide-react";
 import Button from "../../components/ui/Button";
@@ -17,9 +17,11 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
 
     const hasInitialGenerated = useRef(false);
     const routeRef = useRef<{id: typeof id; loaded: boolean}>({id, loaded: false});
-    if (routeRef.current.id !== id) {
-        routeRef.current = {id, loaded: false};
-    }
+    useLayoutEffect(() => {
+        if (routeRef.current.id !== id) {
+            routeRef.current = {id, loaded: false};
+        }
+    }, [id]);
 
     const [project, setProject] = useState<DesignItem | null>(null);
     const [isProjectLoading, setIsProjectLoading] = useState(true);
@@ -84,7 +86,7 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
     }, []);
 
     const runGeneration = useCallback(async (item: DesignItem) =>{
-        if(!id || item.id !== id || !item.sourceImage) return;
+        if(!id || routeRef.current.id !== id || item.id !== id || !item.sourceImage) return;
         const route = routeRef.current;
         const isCurrent = () => routeRef.current === route;
         try{
@@ -151,7 +153,7 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
                 }
                 : fallbackProject;
 
-            if (!isMounted) return;
+            if (!isMounted || routeRef.current !== route) return;
 
             route.loaded = !!resolvedProject;
             setProject(resolvedProject);
@@ -171,6 +173,7 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
     useEffect(() => {
         if (
             isProjectLoading ||
+            !routeRef.current.loaded ||
             hasInitialGenerated.current ||
             project?.id !== id ||
             !project?.sourceImage
