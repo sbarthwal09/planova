@@ -6,6 +6,10 @@ import Navbar from "../../components/Navbar";
 import Button from "../../components/ui/Button";
 import Upload from "../../components/upload";
 import { createProject, getProjects } from "../../lib/puter.action";
+import Footer from "../../components/Footer";
+import Pricing from "../../components/Pricing";
+import Product from "../../components/Product";
+import Community from "../../components/Community";
 
 export function meta({}: Route.MetaArgs) {
     return [
@@ -106,10 +110,10 @@ export default function Home() {
     }, [authState.isSignedIn, authState.userId]);
 
     const handleUploadComplete = async (base64: string): Promise<boolean> => {
+        if(isCreatingProjectRef.current) return false;
+        isCreatingProjectRef.current = true;
 
         try{
-            if(isCreatingProjectRef.current) return false;
-            isCreatingProjectRef.current = true;
             const newId = Date.now().toString();
             const name = `Residence ${newId}`;
 
@@ -154,8 +158,10 @@ export default function Home() {
                 <p className="subtitle">planova is an AI-powered design environment that helps you visualize, render, and ship, architectural projects faster than ever.</p>
                 <div className="actions">
                     <a href="#upload" className="cta">Starting Building <ArrowRight className="icon" /></a>
-                    <Button variant="outline" size="lg" className="demo">Watch Demo</Button>
                 </div>
+                <section id="product">
+                    <Product />
+                </section>
                 <div id="upload" className="upload-shell">
                     <div className="grid-overlay" />
                     <div className="upload-card">
@@ -202,6 +208,8 @@ export default function Home() {
                     </div>
                 </div>
             </section>
+            <Community />
+            <Footer />
         </div>
     );
 }
