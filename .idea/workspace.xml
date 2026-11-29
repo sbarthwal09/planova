@@ -5,16 +5,18 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="eb25a08c-4517-4138-b06d-ce88177127e2" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/components/Community.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/components/Footer.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/components/Pricing.tsx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/components/Product.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/app.css" beforeDir="false" afterPath="$PROJECT_DIR$/app/app.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/root.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/root.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/routes/home.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/routes/home.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/routes/visualizer.$id.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/routes/visualizer.$id.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/components/Navbar.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/Navbar.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/components/upload.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/upload.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/ai.action.ts" beforeDir="false" afterPath="$PROJECT_DIR$/lib/ai.action.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/puter.action.ts" beforeDir="false" afterPath="$PROJECT_DIR$/lib/puter.action.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/type.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/type.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/puter.worker.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/puter.worker.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -39,60 +41,60 @@
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
       <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0" />
-      <entry key="S10" value="1.0000000000072062" />
-      <entry key="S30" value="1.0001931532179076" />
-      <entry key="S60" value="1.0138979573300162" />
-      <entry key="M2" value="1.1178927137657897" />
-      <entry key="M5" value="1.4466023447533074" />
-      <entry key="M10" value="2.168755128873625" />
-      <entry key="M15" value="3.789704995930068" />
-      <entry key="M30" value="15.47388295037609" />
-      <entry key="H1" value="60.527339529251726" />
-      <entry key="H2" value="172.19241334976192" />
-      <entry key="H4" value="374.4581824653082" />
-      <entry key="D1" value="1285.7834845646482" />
-      <entry key="W1" value="1786.4955871563398" />
+      <entry key="MS500" value="1.0000000098311" />
+      <entry key="S2" value="1.0099575049021954" />
+      <entry key="S5" value="1.1582401136099318" />
+      <entry key="S10" value="1.4039562279186784" />
+      <entry key="S30" value="2.206629724313049" />
+      <entry key="S60" value="3.9756565520341334" />
+      <entry key="M2" value="8.439702826509993" />
+      <entry key="M5" value="20.901410613201737" />
+      <entry key="M10" value="32.12830470643911" />
+      <entry key="M15" value="37.69337835153547" />
+      <entry key="M30" value="46.17254020040431" />
+      <entry key="H1" value="64.58512841390937" />
+      <entry key="H2" value="123.63863411803375" />
+      <entry key="H4" value="285.1356679310284" />
+      <entry key="D1" value="1325.6836479149051" />
+      <entry key="W1" value="2017.6016370857237" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="2.951010478980687E-11" />
-      <entry key="MS500" value="0.00783419090547717" />
-      <entry key="S2" value="0.2975079240766689" />
-      <entry key="S5" value="0.6157429031907211" />
-      <entry key="S10" value="0.7846928718872889" />
-      <entry key="S30" value="0.9223588146286315" />
-      <entry key="S60" value="0.9603951346342642" />
-      <entry key="M2" value="0.9799982630368623" />
-      <entry key="M5" value="0.9973767307033318" />
-      <entry key="M10" value="1.1328764970566974" />
-      <entry key="M15" value="1.57167581439545" />
-      <entry key="M30" value="4.879938310375413" />
-      <entry key="H1" value="15.828361849002023" />
-      <entry key="H2" value="39.914053197487384" />
-      <entry key="H4" value="77.84470415868375" />
-      <entry key="D1" value="220.8180708447653" />
-      <entry key="W1" value="297.3800545789985" />
+      <entry key="MS100" value="1.0764447531253522E-24" />
+      <entry key="MS500" value="1.6084158718399664E-5" />
+      <entry key="S2" value="0.063769536068757" />
+      <entry key="S5" value="0.3772001544351442" />
+      <entry key="S10" value="0.8030149482612059" />
+      <entry key="S30" value="1.8882229080213493" />
+      <entry key="S60" value="3.451576470719029" />
+      <entry key="M2" value="6.908051253606069" />
+      <entry key="M5" value="13.752148519244495" />
+      <entry key="M10" value="18.28675178561148" />
+      <entry key="M15" value="20.235068655957093" />
+      <entry key="M30" value="22.504429470165135" />
+      <entry key="H1" value="24.254060284342366" />
+      <entry key="H2" value="29.91214252420708" />
+      <entry key="H4" value="52.686763909967034" />
+      <entry key="D1" value="211.92848612304573" />
+      <entry key="W1" value="317.73917854275584" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.5586435690361374" />
-      <entry key="MS500" value="0.8920153670326469" />
-      <entry key="S2" value="1.181167624194477" />
-      <entry key="S5" value="1.5239380780759804" />
-      <entry key="S10" value="1.725983666436811" />
-      <entry key="S30" value="1.899400187486238" />
-      <entry key="S60" value="1.9622013470409532" />
-      <entry key="M2" value="2.091662870218031" />
-      <entry key="M5" value="2.441317764412383" />
-      <entry key="M10" value="3.299376115981955" />
-      <entry key="M15" value="5.357962669443244" />
-      <entry key="M30" value="20.345151632666074" />
-      <entry key="H1" value="76.339316651263" />
-      <entry key="H2" value="212.08353185044402" />
-      <entry key="H4" value="452.2782739045504" />
-      <entry key="D1" value="1506.5877259106198" />
-      <entry key="W1" value="2083.872878376603" />
+      <entry key="MS100" value="0.7169776240079136" />
+      <entry key="MS500" value="0.9356236586765073" />
+      <entry key="S2" value="1.0058419444796531" />
+      <entry key="S5" value="1.3215368970526546" />
+      <entry key="S10" value="1.9476256637055067" />
+      <entry key="S30" value="3.8831958184006075" />
+      <entry key="S60" value="7.231560145262371" />
+      <entry key="M2" value="15.157196233359127" />
+      <entry key="M5" value="34.50094227345323" />
+      <entry key="M10" value="50.311971030295744" />
+      <entry key="M15" value="57.85184013821649" />
+      <entry key="M30" value="68.63398034462487" />
+      <entry key="H1" value="88.81575921700974" />
+      <entry key="H2" value="153.5356820685991" />
+      <entry key="H4" value="337.80747321432654" />
+      <entry key="D1" value="1537.5993910021368" />
+      <entry key="W1" value="2335.3379476836776" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -127,6 +129,7 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\$0nY\WebstormProjects\planova\components" />
       <recent name="C:\Users\$0nY\WebstormProjects\planova" />
     </key>
   </component>
@@ -150,11 +153,22 @@
       <workItem from="1795697190278" duration="4609000" />
       <workItem from="1795842741871" duration="1869000" />
       <workItem from="1795876659538" duration="6858000" />
-      <workItem from="1795931074402" duration="7363000" />
+      <workItem from="1795931074402" duration="19811000" />
     </task>
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
   </component>
 </project>

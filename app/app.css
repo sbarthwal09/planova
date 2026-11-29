@@ -597,6 +597,54 @@
     }
   }
 
+  .product {
+    @apply mx-auto max-w-6xl px-6 py-20;
+
+    .product-header {
+      @apply mx-auto max-w-2xl text-center;
+    }
+
+    .product-eyebrow {
+      @apply text-sm font-medium text-primary;
+    }
+
+    .product-heading {
+      @apply mt-3 text-3xl font-bold tracking-tight sm:text-4xl;
+    }
+
+    .product-description {
+      @apply mt-4 leading-7 text-zinc-500;
+    }
+
+    .product-features {
+      @apply mt-14 grid gap-6 md:grid-cols-3;
+    }
+
+    .product-feature {
+      @apply rounded-2xl border border-zinc-200 bg-surface p-7 transition-shadow hover:shadow-md;
+    }
+
+    .product-icon {
+      @apply flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary;
+    }
+
+    .product-icon-image {
+      @apply h-6 w-6;
+    }
+
+    .product-feature-title {
+      @apply mt-6 text-lg font-semibold;
+    }
+
+    .product-feature-number {
+      @apply mr-2 text-primary;
+    }
+
+    .product-feature-description {
+      @apply mt-3 text-sm leading-7 text-zinc-500;
+    }
+  }
+
   .visualizer-route {
     @apply min-h-screen flex items-center justify-center;
 

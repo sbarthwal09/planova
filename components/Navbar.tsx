@@ -22,8 +22,8 @@ const Navbar = () => {
         setAuthError(null);
 
         try{
-            const succeeded = await action();
-            if (!succeeded) setAuthError(failureMessage);
+            const signedIn = await action();
+            if (signedIn !== !wasSignedIn) setAuthError(failureMessage);
         }catch (e){
             setAuthError(failureMessage);
             console.error(`Puter ${wasSignedIn ? 'sign out' : 'sign in'} failed: ${e}`);
@@ -43,10 +43,8 @@ const Navbar = () => {
                         </span>
                     </div>
                     <ul className="links">
-                        <a href="#">Product</a>
-                        <a href="#">Pricing</a>
-                        <a href="#">Community</a>
-                        <a href="#">Enterprise</a>
+                        <a href="#product">Product</a>
+                        <a href="#community">Community</a>
                     </ul>
                 </div>
 

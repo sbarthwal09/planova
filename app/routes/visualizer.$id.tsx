@@ -1,18 +1,25 @@
 import type { Route } from "./+types/visualizer.$id";
-import {Link,  useNavigate, useOutletContext} from "react-router";
+import {Link, useLocation, useNavigate, useOutletContext} from "react-router";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {generate3DView} from "../../lib/ai.action";
 import {Box, Download, RefreshCcw, Share2, X} from "lucide-react";
 import Button from "../../components/ui/Button";
 import {createProject, getProjectById} from "../../lib/puter.action";
+import {ReactCompareSlider, ReactCompareSliderImage} from "react-compare-slider";
 
 const VisualizerId = ({ params }: Route.ComponentProps) => {
     const { id } = params;
     const navigate = useNavigate();
+    const location = useLocation();
+    const locationState = (location.state ?? null) as VisualizerLocationState | null;
     const {authState} = useOutletContext<AuthContext>();
-    const {userId} = authState;
+    const {userId, isSignedIn} = authState;
 
     const hasInitialGenerated = useRef(false);
+    const routeRef = useRef<{id: typeof id; loaded: boolean}>({id, loaded: false});
+    if (routeRef.current.id !== id) {
+        routeRef.current = {id, loaded: false};
+    }
 
     const [project, setProject] = useState<DesignItem | null>(null);
     const [isProjectLoading, setIsProjectLoading] = useState(true);
@@ -20,17 +27,72 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
 
     const [generationError, setGenerationError] = useState<string | null>(null);
     const [currentImage, setCurrentImage] = useState<string | null>(null);
+    const [exportError, setExportError] = useState<string | null>(null);
+    const [pendingSave, setPendingSave] = useState<DesignItem | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
+    const savingRef = useRef(new Set<typeof routeRef.current>());
 
     const handleBack = () => navigate('/');
 
+    const handleExport = async () => {
+        if (!currentImage) return;
+        setExportError(null);
+        try {
+            const response = await fetch(currentImage);
+            if (!response.ok) throw new Error(`Failed to fetch image: ${response.status}`);
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            try {
+                const link = document.createElement("a");
+                link.href = url;
+                const extension = blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "png";
+                link.download = `${project?.name ?? "planova-render"}.${extension}`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        } catch (error) {
+            console.error('Export failed:', error);
+            setExportError('Could not export the image. Please try again.');
+        }
+    };
+
+    const saveRender = useCallback(async (item: DesignItem, route = routeRef.current) => {
+        if (savingRef.current.has(route)) return;
+        savingRef.current.add(route);
+        const isCurrent = () => routeRef.current === route;
+        if (isCurrent()) setIsSaving(true);
+        try {
+            const saved = await createProject({item, visibility:"private"});
+            if (!isCurrent()) return;
+            if (!saved) {
+                setPendingSave(item);
+                return;
+            }
+            setPendingSave(null);
+            setProject(saved);
+            setCurrentImage(saved.renderedImage || item.renderedImage || null);
+        } catch (error) {
+            console.error('Saving render failed:', error);
+            if (isCurrent()) setPendingSave(item);
+        } finally {
+            savingRef.current.delete(route);
+            if (isCurrent()) setIsSaving(false);
+        }
+    }, []);
+
     const runGeneration = useCallback(async (item: DesignItem) =>{
-        if(!id || !item.sourceImage) return;
+        if(!id || item.id !== id || !item.sourceImage) return;
+        const route = routeRef.current;
+        const isCurrent = () => routeRef.current === route;
         try{
             setGenerationError(null);
             setIsProcessing(true);
             const result = await generate3DView({sourceImage: item.sourceImage});
             if(!result.renderedImage) throw new Error('Generation returned no image');
-            setCurrentImage(result.renderedImage);
+            if (isCurrent()) setCurrentImage(result.renderedImage);
 
             const updateItem = {
                 ...item,
@@ -41,38 +103,59 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
                 isPublic: item.isPublic ?? false,
             }
 
-            const saved = await createProject({item:updateItem, visibility:"private"});
-
-            if(saved){
-                setProject(saved);
-                setCurrentImage(saved.renderedImage || result.renderedImage);
-            }
+            await saveRender(updateItem, route);
         }catch(error){
             console.error('Generation failed:', error);
-            setGenerationError('Generation failed. Please try again.');
+            if (isCurrent()) setGenerationError('Generation failed. Please try again.');
         }finally {
-            setIsProcessing(false);
+            if (isCurrent()) setIsProcessing(false);
         }
-    }, [id, userId]);
+    }, [id, userId, saveRender]);
 
 
     useEffect(() => {
         let isMounted = true;
+        const route = routeRef.current;
 
         const loadProject = async () => {
+            if (route.loaded) return;
             if (!id) {
                 setIsProjectLoading(false);
                 return;
             }
 
             setIsProjectLoading(true);
+            setPendingSave(null);
+            setIsProcessing(false);
+            setIsSaving(false);
+            setGenerationError(null);
+
+            const fallbackProject: DesignItem | null = locationState?.initialImage ? {
+                id,
+                name: locationState.name ?? `Untitled Residence ${id}`,
+                sourceImage: locationState.initialImage,
+                renderedImage: locationState.initialRender ?? null,
+                timestamp: Date.now(),
+                ownerId: locationState.ownerId ?? userId ?? null,
+                sharedBy: locationState.sharedBy ?? null,
+                isPublic: Boolean(locationState.sharedBy),
+            } : null;
 
             const fetchedProject = await getProjectById({ id });
+            const resolvedProject: DesignItem | null = fetchedProject
+                ? {
+                    ...(fallbackProject ?? {}),
+                    ...fetchedProject,
+                    sourceImage: fetchedProject.sourceImage || fallbackProject?.sourceImage || "",
+                    renderedImage: fetchedProject.renderedImage || fallbackProject?.renderedImage || null,
+                }
+                : fallbackProject;
 
             if (!isMounted) return;
 
-            setProject(fetchedProject);
-            setCurrentImage(fetchedProject?.renderedImage || null);
+            route.loaded = !!resolvedProject;
+            setProject(resolvedProject);
+            setCurrentImage(resolvedProject?.renderedImage || null);
             setIsProjectLoading(false);
             hasInitialGenerated.current = false;
         };
@@ -83,12 +166,13 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
         return () => {
             isMounted = false;
         };
-    }, [id]);
+    }, [id, isSignedIn, userId, locationState]);
 
     useEffect(() => {
         if (
             isProjectLoading ||
             hasInitialGenerated.current ||
+            project?.id !== id ||
             !project?.sourceImage
         )
             return;
@@ -101,14 +185,18 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
 
         hasInitialGenerated.current = true;
         void runGeneration(project);
-    }, [project, isProjectLoading, runGeneration]);
+    }, [id, project, isProjectLoading, runGeneration]);
 
     if (!id) {
-        return <section><p>This project could not be opened. Please return home and try again.</p><Link to="/">Back to home</Link></section>;
+        return <section className="visualizer-route"><p>This project could not be opened. Please return home and try again.</p><Link to="/">Back to home</Link></section>;
     }
 
-    if (!isProjectLoading && !project) {
-        return <section><p>This project could not be found. Please return home and try again.</p><Link to="/">Back to home</Link></section>;
+    if (isProjectLoading) {
+        return <section className="visualizer-route loading">Loading project...</section>;
+    }
+
+    if (!project) {
+        return <section className="visualizer-route"><p>This project could not be found. Please return home and try again.</p><Link to="/">Back to home</Link></section>;
     }
 
     return(
@@ -131,7 +219,7 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
                                 <p className="note">Created by You</p>
                             </div>
                             <div className="panel-actions">
-                                <Button size="sm" className="export" disabled>
+                                <Button size="sm" className="export" onClick={handleExport} disabled={!currentImage}>
                                     <Download className="w-4 h-4 mr-2"/> Export
                                 </Button>
                                 <Button size="sm" className="share" disabled>
@@ -139,6 +227,7 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
                                 </Button>
                             </div>
                         </div>
+                        {exportError && <p role="alert">{exportError}</p>}
                         <div className={`render-area ${isProcessing ? 'is-processing':''}`}>
                             {currentImage ? (
                                 <img src={currentImage} alt="AI Render" className="render-img" />
@@ -165,6 +254,41 @@ const VisualizerId = ({ params }: Route.ComponentProps) => {
                                 <Button onClick={() => { void runGeneration(project); }} disabled={isProcessing}>Retry</Button>
                             </div>
                         )}
+                        {pendingSave && (
+                            <div role="alert">
+                                <p>Your generated image could not be saved. Please try again.</p>
+                                <Button onClick={() => { void saveRender(pendingSave); }} disabled={isProcessing || isSaving}>Retry save</Button>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="panel compare">
+                        <div className="panel-header">
+                            <div className="panel-meta">
+                                <p>Comparison</p>
+                                <h3>Before and After</h3>
+                            </div>
+                            <div className="hint">Drag to Compare</div>
+                        </div>
+
+                        <div className="compare-stage">
+                            {project?.sourceImage && currentImage ?(
+                                <ReactCompareSlider
+                                    defaultValue={50}
+                                    style={{width: '100%', height: 'auto'}}
+                                    itemOne={<ReactCompareSliderImage src={project.sourceImage} alt="Before" className="compare-img"/>
+                                        }
+                                    itemTwo={<ReactCompareSliderImage src={currentImage} alt="After" className="compare-img"/>
+                                        }
+                                />
+                            ) : (
+                                <div className="compare-fallback">
+                                    {project?.sourceImage && (
+                                        <img src={project.sourceImage} alt="Before" className="compare-img" />
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </div>
 
                 </section>
